@@ -1,6 +1,10 @@
 # RADIUS MAC Management System
 
-Internal tool for managing MAC addresses for SSID access control via FreeRADIUS (MAB).  
+<p align="center">
+  <img src="screenshot.png" alt="RADIUS MAC Management Screenshot" width="700">
+</p>
+
+Manage MAC addresses for SSID access control via FreeRADIUS (MAB).  
 Each device can be assigned to specific SSIDs.
 
 ## Quick Start
