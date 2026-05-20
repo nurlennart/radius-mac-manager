@@ -1,0 +1,16 @@
+FROM freeradius/freeradius-server:latest
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends freeradius-mysql gettext-base \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY raddb/clients.conf /etc/freeradius/clients.conf
+COPY raddb/mods-available/sql /etc/freeradius/mods-available/sql.template
+COPY raddb/sites-available/default /etc/freeradius/sites-available/default
+COPY docker/freeradius-entrypoint.sh /usr/local/bin/freeradius-entrypoint.sh
+
+RUN chmod +x /usr/local/bin/freeradius-entrypoint.sh \
+    && ln -sf /etc/freeradius/mods-available/sql /etc/freeradius/mods-enabled/sql
+
+ENTRYPOINT ["/usr/local/bin/freeradius-entrypoint.sh"]
+CMD ["freeradius", "-f", "-l", "stdout"]

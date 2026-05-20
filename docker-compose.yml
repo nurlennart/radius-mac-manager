@@ -1,0 +1,66 @@
+services:
+  mariadb:
+    image: mariadb:11
+    environment:
+      - MARIADB_DATABASE=${DB_NAME:-radius}
+      - MARIADB_USER=${DB_USER:-radius}
+      - MARIADB_PASSWORD=${DB_PASSWORD:-radiuspass}
+      - MARIADB_RANDOM_ROOT_PASSWORD=yes
+    volumes:
+      - mariadb-data:/var/lib/mysql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
+
+  app:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_HOST=mariadb
+      - DB_NAME=${DB_NAME:-radius}
+      - DB_USER=${DB_USER:-radius}
+      - DB_PASSWORD=${DB_PASSWORD:-radiuspass}
+      - AUTH_USERNAME=${AUTH_USERNAME:-admin}
+      - AUTH_PASSWORD=${AUTH_PASSWORD:-changeme}
+      - TZ=Europe/Berlin
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  freeradius:
+    build:
+      context: .
+      dockerfile: Dockerfile.radius
+    ports:
+      - "1812:1812/udp"
+      - "1813:1813/udp"
+    environment:
+      - DB_HOST=mariadb
+      - DB_NAME=${DB_NAME:-radius}
+      - DB_USER=${DB_USER:-radius}
+      - DB_PASSWORD=${DB_PASSWORD:-radiuspass}
+      - TZ=Europe/Berlin
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  mariadb-data:

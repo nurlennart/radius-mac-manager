@@ -1,0 +1,58 @@
+server default {
+
+    listen {
+        type  = auth
+        ipaddr = *
+        port  = 0
+    }
+
+    listen {
+        type  = acct
+        ipaddr = *
+        port  = 0
+    }
+
+    #
+    # Authorization: look up MAC address in radcheck
+    #
+    authorize {
+        # MAC lookup: does an entry exist for this MAC?
+        # notfound → reject, fail → reject (fail-closed)
+        sql {
+            notfound = reject
+            fail     = reject
+        }
+
+        # MAC exists in DB → explicitly set Auth-Type to Accept
+        update control {
+            &Auth-Type := Accept
+        }
+    }
+
+    #
+    # Authentifizierung: Auth-Type := Accept wurde von SQL gesetzt
+    #
+    authenticate {
+        Auth-Type Accept {
+            ok
+        }
+    }
+
+    preacct {
+        preprocess
+    }
+
+    accounting {
+        ok
+    }
+
+    session {
+    }
+
+    post-auth {
+        sql
+        Post-Auth-Type REJECT {
+            attr_filter.access_reject
+        }
+    }
+}

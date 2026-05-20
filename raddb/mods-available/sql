@@ -1,0 +1,40 @@
+sql {
+    driver  = "rlm_sql_mysql"
+    dialect = "mysql"
+
+    server   = "${DB_HOST}"
+    port     = ${DB_PORT}
+    login    = "${DB_USER}"
+    password = "${DB_PASSWORD}"
+    radius_db = "${DB_NAME}"
+
+    read_groups  = no
+    read_clients = no
+
+    authorize_check_query = "SELECT r.id, r.username, r.attribute, r.value, r.op FROM radcheck r JOIN mac_ssid ms ON ms.mac = r.username WHERE r.username = LOWER('%{User-Name}') AND ('%{Called-Station-Id}' = '' OR LOWER(SUBSTRING_INDEX('%{Called-Station-Id}', ':', -1)) = LOWER(ms.ssid)) LIMIT 1"
+    authorize_reply_query = ""
+
+    authorize_group_check_query = ""
+    authorize_group_reply_query = ""
+    group_membership_query      = ""
+
+    accounting_onoff_query  = ""
+    accounting_update_query = ""
+    accounting_start_query  = ""
+    accounting_stop_query   = ""
+    accounting_failed_query = ""
+
+    post-auth {
+        query = "UPDATE mac_metadata SET last_seen = NOW() WHERE mac = LOWER('%{User-Name}')"
+    }
+
+    pool {
+        start        = 1
+        min          = 1
+        max          = 5
+        spare        = 2
+        uses         = 0
+        lifetime     = 0
+        idle_timeout = 60
+    }
+}

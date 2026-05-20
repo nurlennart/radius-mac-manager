@@ -1,0 +1,42 @@
+services:
+  app:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT:-3306}
+      - DB_NAME=${DB_NAME:-radius}
+      - DB_USER=${DB_USER:-radius}
+      - DB_PASSWORD=${DB_PASSWORD:-radiuspass}
+      - AUTH_USERNAME=${AUTH_USERNAME:-admin}
+      - AUTH_PASSWORD=${AUTH_PASSWORD:-changeme}
+      - TZ=Europe/Berlin
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  freeradius:
+    build:
+      context: .
+      dockerfile: Dockerfile.radius
+    ports:
+      - "1812:1812/udp"
+      - "1813:1813/udp"
+    environment:
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT:-3306}
+      - DB_NAME=${DB_NAME:-radius}
+      - DB_USER=${DB_USER:-radius}
+      - DB_PASSWORD=${DB_PASSWORD:-radiuspass}
+      - TZ=Europe/Berlin
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
